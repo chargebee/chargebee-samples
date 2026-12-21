@@ -15,7 +15,7 @@ During development, requests the checkout page makes to `/api/*` are forwarded t
 2. The checkout page shows the payment component and the payment button for that payment intent.
 3. The customer pays. Chargebee.js authorizes the payment intent and calls `onSuccess`.
 4. `onSuccess` sends the payment intent ID to your API server (`POST /submit`). The server creates a customer and a subscription, and pays for the subscription with the payment intent.
-   If this step fails, the checkout page asks the customer to reload the page, which starts over with a new payment intent.
+   If this step fails, the payment form stays hidden so the customer can't pay again, and the checkout page offers to try again with the same payment intent. Your API server uses the payment intent ID in [idempotency keys](https://apidocs.chargebee.com/docs/api/idempotency), so a retry returns the customer and subscription already created instead of creating new ones.
 
 ## Run the sample app locally
 

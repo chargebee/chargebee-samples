@@ -8,14 +8,20 @@ app.use(express.json());
 
 // Sends a request to the Chargebee API with your full access API key.
 // If Chargebee returns an error, it is thrown with Chargebee's error message.
-const chargebeeRequest = async (path, params = {}) => {
+// idempotencyKey is optional. When it is set and the same request is sent again within
+// 30 minutes, Chargebee doesn't repeat it. It returns the first response instead.
+const chargebeeRequest = async (path, params = {}, idempotencyKey) => {
     const url = `https://${env.site}.chargebee.com/api/v2/${path}`;
+    const headers = {
+        'Authorization': 'Basic ' + btoa(`${env.apiKey}:`),
+        'Content-Type': 'application/x-www-form-urlencoded'
+    };
+    if (idempotencyKey) {
+        headers['chargebee-idempotency-key'] = idempotencyKey;
+    }
     const result = await fetch(url, {
         method: 'POST',
-        headers: {
-            'Authorization': 'Basic ' + btoa(`${env.apiKey}:`),
-            'Content-Type': 'application/x-www-form-urlencoded'
-        },
+        headers: headers,
         body: new URLSearchParams(params)
     });
 
@@ -53,12 +59,22 @@ app.post('/payment-intent', async (req, res) => {
 
 // Step 2: Create the subscription.
 // The checkout page calls this after the customer pays and the payment intent is authorized.
+// The checkout page may call it again with the same payment intent if the first call fails.
 app.post('/submit', async (req, res) => {
     const paymentIntentId = req.body.payment_intent_id;
+    if (!paymentIntentId) {
+        res.status(400);
+        res.send({message: 'payment_intent_id is required.'});
+        return;
+    }
+
+    // Each payment intent belongs to one checkout, so its ID is used in the idempotency keys below.
+    // If this request is sent again for the same checkout, Chargebee returns the customer and
+    // subscription it already created instead of creating new ones.
     try {
         // Create a customer.
         // In your app, create the customer with the details your customer signed up with.
-        const {customer} = await chargebeeRequest('customers');
+        const {customer} = await chargebeeRequest('customers', {}, `${paymentIntentId}-customer`);
 
         // Create a subscription for the customer and pay for it with the authorized payment intent.
         // Replace the item price ID with one from your Chargebee site.
@@ -66,7 +82,7 @@ app.post('/submit', async (req, res) => {
             'subscription_items[item_price_id][0]': 'Non-Zero-Dollar-Plan-USD-Monthly',
             'subscription_items[quantity][0]': '1',
             'payment_intent[id]': paymentIntentId
-        });
+        }, `${paymentIntentId}-subscription`);
 
         res.status(200);
         res.send({customer: customer, subscription: subscription});
