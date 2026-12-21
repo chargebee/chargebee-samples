@@ -28,8 +28,9 @@ export default function Checkout() {
     };
 
     // Sends the authorized payment intent to your server, which creates the subscription.
-    // If this fails, the customer can try again with the same payment intent. Your server makes
-    // the retry safe, so it can't create a second subscription or charge the customer twice.
+    // If this fails, the customer can try again with the same payment intent. On each try, your server
+    // first looks for what an earlier try already created, so a retry can't create a second
+    // subscription or charge the customer twice, even if the earlier try's outcome is unknown.
     const createSubscription = async (paymentIntentId) => {
         setStatus({type: 'processing', message: 'Payment authorized. Creating your subscription…'});
         try {
