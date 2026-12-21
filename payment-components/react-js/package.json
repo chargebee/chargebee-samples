@@ -1,0 +1,17 @@
+{
+  "name": "react-js",
+  "description": "Chargebee payment components sample with a React client and an Express API server",
+  "version": "1.0.0",
+  "private": true,
+  "keywords": [],
+  "author": "",
+  "scripts": {
+    "dev": "pnpm --parallel --stream -r run dev"
+  },
+  "license": "ISC",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}

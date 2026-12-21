@@ -1,0 +1,41 @@
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #1f2937;
+    background: #f9fafb;
+}
+
+.container {
+    max-width: 480px;
+    margin: 40px auto;
+    padding: 24px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+}
+
+.status {
+    margin: 0 0 16px;
+    padding: 12px;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+.status.loading,
+.status.processing {
+    background: #f3f4f6;
+}
+
+.status.error {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.status.success {
+    background: #f0fdf4;
+    color: #15803d;
+}
+
+#payment-button-component {
+    margin-top: 16px;
+}
