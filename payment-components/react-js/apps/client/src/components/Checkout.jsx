@@ -14,34 +14,9 @@ export default function Checkout() {
     // type is one of: loading, ready, processing, success, error.
     const [status, setStatus] = useState({type: 'loading', message: 'Loading payment options…'});
 
-    // The ID of the payment intent, once the customer has paid and it is authorized.
-    // From then on the payment form stays hidden, so the customer can't pay again.
-    const [authorizedPaymentIntentId, setAuthorizedPaymentIntentId] = useState(null);
-
     // In development, React runs the effect below twice (React StrictMode).
     // This makes sure the payment components are set up only once, with one payment intent.
     const initialized = useRef(false);
-
-    const showError = (error) => {
-        console.error(error);
-        setStatus({type: 'error', message: getErrorMessage(error)});
-    };
-
-    // Sends the authorized payment intent to your server, which creates the subscription.
-    // If this fails, the customer can try again with the same payment intent. On each try, your server
-    // first looks for what an earlier try already created, so a retry can't create a second
-    // subscription or charge the customer twice, even if the earlier try's outcome is unknown.
-    const createSubscription = async (paymentIntentId) => {
-        setStatus({type: 'processing', message: 'Payment authorized. Creating your subscription…'});
-        try {
-            const result = await submitCheckout(paymentIntentId);
-            console.log('checkout-complete', result);
-            setStatus({type: 'success', message: `Subscription ${result.subscription.id} created.`});
-        } catch (error) {
-            showError(`${getErrorMessage(error)} Your payment is already authorized, so don't pay again. ` +
-                'Select Try again to finish creating your subscription.');
-        }
-    };
 
     useEffect(() => {
         if (initialized.current) {
@@ -49,12 +24,23 @@ export default function Checkout() {
         }
         initialized.current = true;
 
-        const onSuccess = (paymentIntent, extra) => {
+        const showError = (error) => {
+            console.error(error);
+            setStatus({type: 'error', message: getErrorMessage(error)});
+        };
+
+        const onSuccess = async (paymentIntent, extra) => {
             // Triggered once the payment intent is authorized.
             // Send the payment intent ID to your server to create the subscription.
             console.log(paymentIntent, extra);
-            setAuthorizedPaymentIntentId(paymentIntent.id);
-            createSubscription(paymentIntent.id);
+            setStatus({type: 'processing', message: 'Payment authorized. Creating your subscription…'});
+            try {
+                const result = await submitCheckout(paymentIntent.id);
+                console.log('checkout-complete', result);
+                setStatus({type: 'success', message: `Subscription ${result.subscription.id} created.`});
+            } catch (error) {
+                showError(error);
+            }
         };
 
         const onError = (error) => {
@@ -174,19 +160,14 @@ export default function Checkout() {
         setUpPaymentComponents();
     }, []);
 
-    const paymentAuthorized = authorizedPaymentIntentId !== null;
+    // Hide the payment form while the subscription is being created and after it is created.
+    const hideForm = status.type === 'processing' || status.type === 'success';
 
     return (
         <>
             {status.message && <p className={`status ${status.type}`}>{status.message}</p>}
-            {/* Shown when creating the subscription failed after the payment was authorized. */}
-            {paymentAuthorized && status.type === 'error' && (
-                <button type="button" onClick={() => createSubscription(authorizedPaymentIntentId)}>
-                    Try again
-                </button>
-            )}
             {/* Chargebee.js shows the payment form and the pay button inside these two elements. */}
-            <div hidden={paymentAuthorized}>
+            <div hidden={hideForm}>
                 <div id="payment-component"/>
                 <div id="payment-button-component"/>
             </div>
