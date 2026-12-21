@@ -1,5 +1,5 @@
 {
-  "name": "react",
+  "name": "react-js",
   "description": "Chargebee payment components sample with a React client and an Express API server",
   "version": "1.0.0",
   "private": true,

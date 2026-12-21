@@ -14,18 +14,18 @@ During development, the Vite dev server proxies requests made to `/api/*` to the
 Follow the steps below to set up the Payment Components Quickstart app in your local environment:
 
 1. Clone this repository.
-2. Rename the file `payment-components/react/apps/client/.env.example` to `.env`.
-3. In `payment-components/react/apps/client/.env`:
+2. Rename the file `payment-components/react-js/apps/client/.env.example` to `.env`.
+3. In `payment-components/react-js/apps/client/.env`:
     - Replace `your-chargebee-subdomain` with the subdomain of your Chargebee [Test site](https://www.chargebee.com/docs/2.0/sites-intro.html#test-site). For example, if your Chargebee Test site is `acme-test.chargebee.com`, then enter `acme-test`.
     - Replace `your-publishable-api-key` with a [publishable API](https://www.chargebee.com/docs/2.0/api_keys.html#types-of-api-keys_publishable-key) key obtained from the Chargebee web app.
 
-4. Rename the file `payment-components/react/apps/server/env.js.example` to `env.js`.
-5. In `payment-components/react/apps/server/env.js`:
+4. Rename the file `payment-components/react-js/apps/server/env.js.example` to `env.js`.
+5. In `payment-components/react-js/apps/server/env.js`:
     - Replace `your-chargebee-subdomain` with the subdomain of your Chargebee Test site. Refer to the example in the previous step.
     - Replace `your-full-access-api-key` with a [full access API](https://www.chargebee.com/docs/2.0/api_keys.html#types-of-api-keys_full-access-key) key obtained from the Chargebee web app.
 
 6. The API server creates a subscription for the item price `Non-Zero-Dollar-Plan-USD-Monthly`. Create an item price with this ID in your Chargebee Test site, or change the ID in `apps/server/server.js` to one that exists.
-7. Change the working directory to `payment-components/react`.
+7. Change the working directory to `payment-components/react-js`.
 8. Use [nvm](https://github.com/nvm-sh/nvm/blob/master/README.md) to change the Node.js version to v18 or later.
     ```shell
     nvm use 18
