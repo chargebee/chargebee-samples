@@ -1,84 +1,79 @@
 const express = require('express');
 
-const env = require('./env.js');
-
 const app = express();
 const PORT = process.env.PORT || 8082;
-
-// The plan the sample subscribes the customer to.
-// AMOUNT must be the price of ITEM_PRICE_ID in the smallest currency unit (5000 = 50.00 USD).
-// Change these to match an item price in your Chargebee Test site.
-const ITEM_PRICE_ID = 'Non-Zero-Dollar-Plan-USD-Monthly';
-const AMOUNT = 5000;
-const CURRENCY_CODE = 'USD';
+const env = require('./env.js');
 
 app.use(express.json());
 
-// Sends a POST request to the Chargebee API and returns the JSON response.
-// Throws an error with Chargebee's message when the request fails.
+// Sends a request to the Chargebee API with your full access API key.
+// If Chargebee returns an error, it is thrown with Chargebee's error message.
 const chargebeeRequest = async (path, params = {}) => {
-    const response = await fetch(`https://${env.site}.chargebee.com/api/v2/${path}`, {
+    const url = `https://${env.site}.chargebee.com/api/v2/${path}`;
+    const result = await fetch(url, {
         method: 'POST',
         headers: {
-            'Authorization': 'Basic ' + Buffer.from(`${env.apiKey}:`).toString('base64'),
+            'Authorization': 'Basic ' + btoa(`${env.apiKey}:`),
             'Content-Type': 'application/x-www-form-urlencoded'
         },
         body: new URLSearchParams(params)
     });
 
-    // Chargebee returns JSON, but a network or proxy error can return an HTML page.
-    const json = await response.json().catch(() => ({}));
+    // Chargebee always returns JSON, but a network or proxy error can return an HTML page.
+    const response = await result.json().catch(() => ({}));
 
-    if (!response.ok) {
-        const error = new Error(json.message || `Chargebee API error: ${response.status}`);
-        error.status = response.status;
+    if (!result.ok) {
+        const error = new Error(response.message || `Chargebee API error: ${result.status}`);
+        error.status = result.status;
         throw error;
     }
-    return json;
+    return response;
 };
 
-const sendError = (res, error) => {
-    console.log(error);
-    res.status(error.status || 500);
-    res.send({message: error.message});
-};
-
-// Creates the payment intent that the payment component uses to collect the payment.
+// Step 1: Create a payment intent.
+// The checkout page uses it to set up the payment component.
 app.post('/payment-intent', async (req, res) => {
+    // The amount to collect, in the smallest currency unit (5000 = 50.00 USD).
+    // It must match the price of the item price used in /submit.
+    const amount = 5000;
+    const currencyCode = 'USD';
     try {
         const response = await chargebeeRequest('payment_intents', {
-            amount: AMOUNT,
-            currency_code: CURRENCY_CODE
+            amount: amount,
+            currency_code: currencyCode
         });
         res.status(200);
         res.send(response.payment_intent);
     } catch (error) {
-        sendError(res, error);
+        console.log(error);
+        res.status(error.status || 500);
+        res.send({message: error.message});
     }
 });
 
-// Called after the payment intent is authorized.
-// Creates a customer, then a subscription paid with the authorized payment intent.
+// Step 2: Create the subscription.
+// The checkout page calls this after the customer pays and the payment intent is authorized.
 app.post('/submit', async (req, res) => {
     const paymentIntentId = req.body.payment_intent_id;
     try {
+        // Create a customer.
+        // In your app, create the customer with the details your customer signed up with.
         const {customer} = await chargebeeRequest('customers');
 
-        // If this request fails, the customer above is left without a subscription.
-        // In a real app, create the customer from your own sign-up data and reuse it.
-        const {subscription} = await chargebeeRequest(
-            `customers/${customer.id}/subscription_for_items`,
-            {
-                'subscription_items[item_price_id][0]': ITEM_PRICE_ID,
-                'subscription_items[quantity][0]': '1',
-                'payment_intent[id]': paymentIntentId
-            }
-        );
+        // Create a subscription for the customer and pay for it with the authorized payment intent.
+        // Replace the item price ID with one from your Chargebee site.
+        const {subscription} = await chargebeeRequest(`customers/${customer.id}/subscription_for_items`, {
+            'subscription_items[item_price_id][0]': 'Non-Zero-Dollar-Plan-USD-Monthly',
+            'subscription_items[quantity][0]': '1',
+            'payment_intent[id]': paymentIntentId
+        });
 
         res.status(200);
         res.send({customer: customer, subscription: subscription});
     } catch (error) {
-        sendError(res, error);
+        console.log(error);
+        res.status(error.status || 500);
+        res.send({message: error.message});
     }
 });
 

@@ -1,32 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {createPaymentIntent, submitCheckout} from '../api.js';
 
-const componentOptions = {
-    locale: 'en',
-    style: {
-        theme: {
-            accentColor: 'gold',
-            appearance: 'light',
-        },
-        variables: {
-            spacing: 2,
-            accentIndicator: '#ffff00',
-        },
-    },
-};
-
-// The payment intent is added to these options once the API server has created it.
-const paymentComponentOptions = {
-    layout: {
-        type: 'tab',
-        showRadioButtons: true,
-    },
-    paymentMethods: {
-        sortOrder: ['card', 'paypal_express_checkout', 'google_pay', 'apple_pay'],
-        allowed: ['apple_pay', 'paypal_express_checkout', 'card', 'google_pay'],
-    },
-};
-
 // Chargebee.js can pass an Error, a string or a plain object to onError.
 const getErrorMessage = (error) => {
     if (typeof error === 'string') {
@@ -36,11 +10,16 @@ const getErrorMessage = (error) => {
 };
 
 export default function Checkout() {
-    // status.type is one of: loading, ready, processing, success, error.
+    // The message shown above the payment form.
+    // type is one of: loading, ready, processing, success, error.
     const [status, setStatus] = useState({type: 'loading', message: 'Loading payment options…'});
 
-    // React StrictMode runs effects twice in development. This ref makes sure the
-    // components are mounted only once, so only one payment intent is created.
+    // Set to true once the payment intent is authorized. The payment form is then hidden,
+    // because the same payment intent can't be submitted again.
+    const [paymentAuthorized, setPaymentAuthorized] = useState(false);
+
+    // In development, React runs the effect below twice (React StrictMode).
+    // This makes sure the payment components are set up only once, with one payment intent.
     const initialized = useRef(false);
 
     useEffect(() => {
@@ -56,15 +35,17 @@ export default function Checkout() {
 
         const onSuccess = async (paymentIntent, extra) => {
             // Triggered once the payment intent is authorized.
-            // Send the payment intent to your server to create the subscription.
+            // Send the payment intent ID to your server to create the subscription.
             console.log(paymentIntent, extra);
-            setStatus({type: 'processing', message: 'Payment authorized. Creating subscription…'});
+            setPaymentAuthorized(true);
+            setStatus({type: 'processing', message: 'Payment authorized. Creating your subscription…'});
             try {
                 const result = await submitCheckout(paymentIntent.id);
                 console.log('checkout-complete', result);
                 setStatus({type: 'success', message: `Subscription ${result.subscription.id} created.`});
             } catch (error) {
-                showError(error);
+                // Reloading the page starts over with a new payment intent.
+                showError(`${getErrorMessage(error)} Reload the page to start over.`);
             }
         };
 
@@ -95,7 +76,8 @@ export default function Checkout() {
             console.log('component closed');
         };
 
-        const mountComponents = async () => {
+        const setUpPaymentComponents = async () => {
+            // Your Chargebee site and publishable API key, from apps/client/.env.
             const site = import.meta.env.VITE_CHARGEBEE_SITE;
             const publishableKey = import.meta.env.VITE_CHARGEBEE_PUBLISHABLE_KEY;
             if (!site || !publishableKey) {
@@ -105,15 +87,45 @@ export default function Checkout() {
             }
 
             try {
-                const chargebee = window.Chargebee.init({site, publishableKey});
+                const chargebee = window.Chargebee.init({
+                    site: site,
+                    publishableKey: publishableKey,
+                });
 
+                // Ask your server to create a payment intent for the amount to collect.
                 const paymentIntent = await createPaymentIntent();
+
+                const componentOptions = {
+                    locale: 'en',
+                    style: {
+                        theme: {
+                            accentColor: 'gold',
+                            appearance: 'light',
+                        },
+                        variables: {
+                            spacing: 2,
+                            accentIndicator: '#ffff00',
+                        },
+                    },
+                };
+
+                const paymentComponentOptions = {
+                    paymentIntent: paymentIntent,
+                    layout: {
+                        type: 'tab',
+                        showRadioButtons: true,
+                    },
+                    paymentMethods: {
+                        sortOrder: ['card', 'paypal_express_checkout', 'google_pay', 'apple_pay'],
+                        allowed: ['apple_pay', 'paypal_express_checkout', 'card', 'google_pay'],
+                    },
+                };
 
                 const components = chargebee.components(componentOptions);
 
                 const paymentComponent = components.create(
                     'payment',
-                    {...paymentComponentOptions, paymentIntent},
+                    paymentComponentOptions,
                     {
                         onError,
                         onSuccess,
@@ -122,6 +134,7 @@ export default function Checkout() {
                         onClose,
                     },
                 );
+
                 paymentComponent.mount('#payment-component');
 
                 const paymentButtonComponent = components.create(
@@ -132,6 +145,7 @@ export default function Checkout() {
                         onClose,
                     },
                 );
+
                 paymentButtonComponent.mount('#payment-button-component');
 
                 setStatus({type: 'ready', message: ''});
@@ -140,18 +154,14 @@ export default function Checkout() {
             }
         };
 
-        // This sample has a single page, so the components stay mounted until the page is closed.
-        mountComponents();
+        setUpPaymentComponents();
     }, []);
-
-    // Hide the payment form once the payment is authorized, so it can't be submitted twice.
-    const hideForm = status.type === 'processing' || status.type === 'success';
 
     return (
         <>
             {status.message && <p className={`status ${status.type}`}>{status.message}</p>}
-            {/* Chargebee.js renders the payment components into these containers. */}
-            <div hidden={hideForm}>
+            {/* Chargebee.js shows the payment form and the pay button inside these two elements. */}
+            <div hidden={paymentAuthorized}>
                 <div id="payment-component"/>
                 <div id="payment-button-component"/>
             </div>

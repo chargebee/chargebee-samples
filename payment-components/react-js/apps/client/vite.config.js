@@ -6,7 +6,9 @@ export default defineConfig({
     server: {
         port: 8081,
         strictPort: true,
-        // Forward /api/* calls to the API server so the client never needs its URL.
+        // Forward requests made to /api/* to your API server (apps/server), so the
+        // checkout page doesn't need the server's URL. For example, /api/submit goes to
+        // http://localhost:8082/submit.
         proxy: {
             '/api': {
                 target: 'http://localhost:8082',

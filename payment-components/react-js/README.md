@@ -4,17 +4,18 @@ The Chargebee payment components are ready-to-use UI components that include inp
 
 This sample shows how to use the payment components in a React app. It contains two apps:
 
-- `apps/client`: a React app built with [Vite](https://vite.dev/) that renders the checkout page. The payment components are mounted in [`src/components/Checkout.jsx`](apps/client/src/components/Checkout.jsx).
-- `apps/server`: an [Express](https://expressjs.com/) API server that creates the payment intent and, once the payment is authorized, the customer and subscription in Chargebee.
+- `apps/client`: the checkout page, a React app built with [Vite](https://vite.dev/). The payment components are set up in [`src/components/Checkout.jsx`](apps/client/src/components/Checkout.jsx).
+- `apps/server`: your API server, built with [Express](https://expressjs.com/). It calls the Chargebee API with your full access API key, which must never be used in the browser. See [`server.js`](apps/server/server.js).
 
-During development, the Vite dev server proxies requests made to `/api/*` to the API server (see [`vite.config.js`](apps/client/vite.config.js)).
+During development, requests the checkout page makes to `/api/*` are forwarded to the API server (see [`vite.config.js`](apps/client/vite.config.js)).
 
 ## How it works
 
-1. The checkout page asks the API server to create a payment intent (`POST /payment-intent`).
-2. The page mounts the payment component and the payment button with that payment intent.
-3. When the customer pays, Chargebee.js authorizes the payment intent and calls `onSuccess`.
-4. `onSuccess` sends the payment intent ID to the API server (`POST /submit`), which creates a customer and a subscription paid with it.
+1. The checkout page asks your API server to create a payment intent (`POST /payment-intent`). A payment intent holds the amount and currency to collect.
+2. The checkout page shows the payment component and the payment button for that payment intent.
+3. The customer pays. Chargebee.js authorizes the payment intent and calls `onSuccess`.
+4. `onSuccess` sends the payment intent ID to your API server (`POST /submit`). The server creates a customer and a subscription, and pays for the subscription with the payment intent.
+   If this step fails, the checkout page asks the customer to reload the page, which starts over with a new payment intent.
 
 ## Run the sample app locally
 
@@ -31,9 +32,9 @@ Follow the steps below to set up the Payment Components Quickstart app in your l
     - Replace `your-chargebee-subdomain` with the subdomain of your Chargebee Test site. Refer to the example in the previous step.
     - Replace `your-full-access-api-key` with a [full access API](https://www.chargebee.com/docs/2.0/api_keys.html#types-of-api-keys_full-access-key) key obtained from the Chargebee web app.
 
-6. In `payment-components/react-js/apps/server/server.js`, set the plan that the sample subscribes the customer to:
-    - `ITEM_PRICE_ID`: the ID of an item price in your Chargebee Test site. The default is `Non-Zero-Dollar-Plan-USD-Monthly`.
-    - `AMOUNT`: the price of that item price in the smallest currency unit, and `CURRENCY_CODE`: its currency. The defaults `5000` and `USD` mean 50.00 USD.
+6. In `payment-components/react-js/apps/server/server.js`:
+    - In `/submit`, replace the item price ID `Non-Zero-Dollar-Plan-USD-Monthly` with the ID of an item price in your Chargebee Test site.
+    - In `/payment-intent`, set `amount` and `currencyCode` to the price of that item price. The amount is in the smallest currency unit, so `5000` with `USD` means 50.00 USD.
 7. Change the working directory to `payment-components/react-js`.
 8. Use [nvm](https://github.com/nvm-sh/nvm/blob/master/README.md) to change the Node.js version to v20 or later.
     ```shell
