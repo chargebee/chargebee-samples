@@ -59,6 +59,15 @@ export default function Checkout() {
         const onError = (error) => {
             // Handle payment and payment button errors here.
             showError(error);
+            // The value you return decides the message shown inside the payment component.
+            // The payment button component ignores it.
+            // This sample already shows the error above the payment form, so return false to hide it inside the component.
+            return false;
+            // To show Chargebee's default message (`error.message`) inside the component, return nothing.
+            // To show your own message, return a string.
+            // If Chargebee has a translated message for the error, the translated message is shown instead.
+            // For example:
+            // return "We couldn't process your payment. Try again or use another payment method.";
         };
 
         const onPaymentMethodChange = (paymentMethod) => {
