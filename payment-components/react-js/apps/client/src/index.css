@@ -21,7 +21,8 @@ body {
     font-size: 14px;
 }
 
-.status.loading {
+.status.loading,
+.status.processing {
     background: #f3f4f6;
 }
 

@@ -8,5 +8,10 @@
   "scripts": {
     "dev": "pnpm --parallel --stream -r run dev"
   },
-  "license": "ISC"
+  "license": "ISC",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
 }

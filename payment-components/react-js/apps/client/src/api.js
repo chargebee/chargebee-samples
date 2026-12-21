@@ -1,15 +1,20 @@
-// Requests to /api/* are proxied to the API server (apps/server) by Vite. See vite.config.js.
+// Calls the API server (apps/server).
+// Vite forwards requests made to /api/* to http://localhost:8082. See vite.config.js.
 
 const post = async (path, body) => {
     const response = await fetch(`/api${path}`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: body ? JSON.stringify(body) : undefined,
+        body: JSON.stringify(body ?? {}),
     });
+
+    const json = await response.json().catch(() => ({}));
+
     if (!response.ok) {
-        throw new Error(`Response status: ${response.status}`);
+        // The API server sends Chargebee's error message, e.g. "Sorry, we couldn't find the site ...".
+        throw new Error(json.message || `Response status: ${response.status}`);
     }
-    return response.json();
+    return json;
 };
 
 export const createPaymentIntent = () => post('/payment-intent');
